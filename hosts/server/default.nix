@@ -48,6 +48,7 @@
   };
 
   # ── Minimal packages ───────────────────────────────────────────────────
+  # sysstat/iotop-c come from hosts/common/diagnostics.nix
   environment.systemPackages = with pkgs; [
     vim
     htop
@@ -55,7 +56,6 @@
     curl
     git
     ncdu
-    iotop
   ];
 
   system.stateVersion = "25.11";

@@ -7,6 +7,7 @@
     ./nix-settings.nix
     ./security.nix
     ./fonts.nix
+    ./diagnostics.nix
   ];
 
   # ── Boot ────────────────────────────────────────────────────────────────

@@ -51,6 +51,18 @@
     7777 # Absolum online co-op — direct/LAN peers
   ];
 
+  # ── DNS blackhole ───────────────────────────────────────────────────────
+  # BattlEye backend shards. 0.0.0.0 makes connect() fail immediately rather
+  # than hanging until the DNS/TCP timeout.
+  #
+  # Reaches both lookup paths: NSS consults `files` before resolved's stub
+  # (127.0.0.53), and resolved itself reads /etc/hosts (ReadEtcHosts=yes).
+  networking.hosts."0.0.0.0" = [
+    "paradise-s1.battleye.com"
+    "test-s1.battleye.com"
+    "paradiseenhanced-s1.battleye.com"
+  ];
+
   # ── Thunderbolt ─────────────────────────────────────────────────────────
   services.hardware.bolt.enable = true;
 
@@ -75,9 +87,8 @@
     iftop
     bandwhich
     iperf3
-    # System diagnostics
+    # System diagnostics — sysstat/iotop-c come from hosts/common/diagnostics.nix
     powertop
-    iotop
     ncdu
     tree
   ];

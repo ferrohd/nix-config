@@ -68,6 +68,7 @@ in
     scripting.enable = mkGroup "Python exploitation/analysis env (pwntools, angr, frida) exposed as re-python";
     managedCode.enable = mkGroup "Java, Android, .NET and Python bytecode decompilers";
     network.enable = mkGroup "Wireshark, nmap, tcpdump and CAN bus tooling";
+    webSecurity.enable = mkGroup "Web application vulnerability scanning (nuclei)";
     forensics.enable = mkGroup "Disk/memory forensics, steganography and hash tooling";
     fuzzing.enable = mkGroup "Fuzzers, tracers and dynamic-analysis tooling";
     ptraceAnyProcess.enable = mkGroup "Relax kernel.yama.ptrace_scope to 0 so debuggers can attach to non-descendants";
@@ -155,6 +156,16 @@ in
       tcpdump
       termshark # TUI over tshark
       can-utils
+    ]
+    ++ lib.optionals cfg.webSecurity.enable [
+      # pkgs.nuclei-templates is deliberately not pinned alongside the engine:
+      # a CVE scanner frozen at whatever the channel shipped is worth little.
+      # First run needs `nuclei -ut`, which populates ~/nuclei-templates;
+      # config lands in ~/.config/nuclei. Both stay writable across rebuilds.
+      #
+      # `nuclei -up` cannot work here — nixpkgs builds the plain Go binary, so
+      # it is read-only in the store. The engine updates with the flake.
+      nuclei
     ]
     ++ lib.optionals cfg.forensics.enable [
       # Disk & memory
