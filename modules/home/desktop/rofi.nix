@@ -38,9 +38,9 @@
       pkgs.unstable.rofi-calc
       pkgs.unstable.rofi-emoji
     ];
-    font = "JetBrainsMono Nerd Font 13";
-    terminal = "ghostty";
-    extraConfig = {
+    settings = {
+      font = "JetBrainsMono Nerd Font 13";
+      terminal = "ghostty";
       modi = "drun,window,run,calc,emoji";
       show-icons = true;
       drun-display-format = "{name}";

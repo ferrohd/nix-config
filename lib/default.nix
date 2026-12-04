@@ -32,8 +32,14 @@ in
         isDesktop = desktop;
       };
 
-      # Single source of truth for theming — change flavor/accent here
-      catppuccinDefaults = { catppuccin = { enable = true; flavor = "mocha"; accent = "mauve"; }; };
+      # Single source of truth for theming — change flavor/accent here.
+      # autoEnable is set explicitly because catppuccin/nix is moving to it for
+      # port enrolment, leaving `enable` as a global kill switch. Stating both
+      # pins today's behaviour (auto-enrol every supported port) across that
+      # change instead of inheriting whatever the new default becomes.
+      catppuccinDefaults = {
+        catppuccin = { enable = true; autoEnable = true; flavor = "mocha"; accent = "mauve"; };
+      };
     in
     lib.nixosSystem {
       inherit system specialArgs;

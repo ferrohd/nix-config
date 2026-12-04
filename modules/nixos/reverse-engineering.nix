@@ -44,8 +44,33 @@ let
   # its build inputs and cannot be built at all. Pulling the whole env from one
   # channel rather than mixing — a buildEnv spanning two python derivations
   # would collide on site-packages.
+  #
+  # pycparser is held at 3.11 because angr declares `pycparser~=3.11.0` (>=3.11,
+  # <3.12) and nixpkgs ships 3.12 in both 26.11 and unstable. angr.sim_type
+  # calls pycparser.c_parser.CParser().parse() at import time, which 3.12 broke,
+  # so `import angr` raises TypeError: 'CLexer' object is not callable — the
+  # whole env fails pythonImportsCheckPhase. angr 10.0.8 (latest) still carries
+  # the same pin, so there is no forward fix; downgrading is the only option
+  # until nixpkgs honours the constraint. The override has to apply to the whole
+  # package set rather than angr alone: site-packages is a flat namespace, so a
+  # per-dependency pin would collide with the 3.12 that cffi pulls in.
+  rePythonPython = pkgs.unstable.python3.override {
+    self = rePythonPython;
+    packageOverrides = _pyfinal: pyprev: {
+      pycparser = pyprev.pycparser.overridePythonAttrs (_: {
+        version = "3.11";
+        src = pkgs.fetchFromGitHub {
+          owner = "eliben";
+          repo = "pycparser";
+          tag = "release_v3.11";
+          hash = "sha256-Gtu9ZY5Zydu9LI6tMQiOLWj6hgyw1Tub7c989fDp2q0=";
+        };
+      });
+    };
+  };
+
   rePython = pkgs.writeShellScriptBin "re-python" ''
-    exec ${pkgs.unstable.python3.withPackages (ps: with ps; [
+    exec ${rePythonPython.withPackages (ps: with ps; [
       pwntools
       angr
       capstone

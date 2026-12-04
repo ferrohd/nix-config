@@ -76,6 +76,10 @@
     enableZshIntegration = true;
     defaultCommand = "fd --type f --hidden --follow --exclude .git";
     defaultOptions = [ "--height=40%" "--layout=reverse" "--border" ];
+    # Atuin owns Ctrl-R (see below). Both integrations bind it and atuin is
+    # sourced last, so fzf's binding was already dead — 26.11 warns unless the
+    # winner is declared. Ctrl-T (files) and Alt-C (cd) are untouched.
+    historyWidget.zsh.command = "";
   };
 
   # ── Atuin (shell history with fuzzy search) ──────────────────────────────
