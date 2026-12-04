@@ -49,7 +49,7 @@
     };
 
     # ── Dev tools ───────────────────────────────────────────────────────
-    opencode.url = "github:anomalyco/opencode/350c726aa8b6b11eb9242040bc5eb7ae837fbf8a";
+    opencode.url = "github:anomalyco/opencode/refs/tags/v2.4.4";
   };
 
   outputs = inputs@{ self, flake-parts, ... }:

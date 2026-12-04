@@ -40,12 +40,50 @@
   };
 
   # ── OpenCode (AI coding assistant) ──────────────────────────────────────
+  #
+  # OpenCode 2 split the config in two. opencode.json keeps server/project
+  # settings; everything about the terminal client moved to a single global
+  # cli.json, which replaces v1's tui.json. v2 reads tui.json exactly once, to
+  # seed cli.json, and ignores it forever after — so `tui` is gone here and the
+  # theme arrives through catppuccin's cli branch instead.
+  #
+  # The v1 keys were renamed: autoshare -> share, autoupdate -> update,
+  # plugin -> plugins. The old names still parse but autoshare is flagged
+  # deprecated in the v2 schema, so they are translated rather than left.
   programs.opencode = {
     enable = true;
+
     settings = {
-      autoshare = false;
-      autoupdate = true;
-      plugin = [ "@ex-machina/opencode-anthropic-auth" ];
+      # Was autoshare = false, which only disabled *automatic* sharing and left
+      # manual /share working. "manual" is that same behaviour; "disabled"
+      # would be a tightening, not a translation.
+      share = "manual";
+
+      # Was autoupdate = true, which the v2 schema documents as identical to
+      # "notify". Kept as notify rather than "disable" so a new release still
+      # announces itself — the flake pin is what actually moves the version,
+      # since the binary lives read-only in the store and cannot self-install.
+      update = "notify";
+
+      # @ex-machina's v1 plugin cannot load in OpenCode 2 (its 2.x line is an
+      # unreleased 2.0.0-next prerelease). @cortexkit ships one package
+      # supporting both generations; 2.18.0 is a stable release and its
+      # peerDependency @opencode/plugin >=2.0.21 is satisfied by 2.4.4.
+      # Pinned exactly: a bare name or moving tag lets the publisher run new
+      # code at startup, and this plugin handles credentials.
+      plugins = [ "@cortexkit/opencode-anthropic-auth@2.18.0" ];
+    };
+
+    # Terminal client settings -> cli.json. Reproduces the file OpenCode wrote
+    # when it migrated tui.json, minus the theme, which catppuccin supplies.
+    cli = {
+      diffs.wrap = "word";
+      session = {
+        sidebar = "auto";
+        scrollbar = false;
+        thinking = "hide";
+      };
+      animations = true;
     };
   };
 
