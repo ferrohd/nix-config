@@ -69,12 +69,12 @@
 
   # ── Storage I/O ─────────────────────────────────────────────────────────
   # Root is on the MP600 (disk.nix), but the Crucial P3 (DRAM-less QLC, now
-  # the games drive) and the SATA disks are still slow under sustained writes:
-  # the P3's write latency climbed into seconds when it held root. With the
-  # default 20%-of-RAM dirty limit (~10 GiB here) a bulk writer to any of them
-  # floods the page cache, and every fsync on the desktop queues behind the
-  # flush. Small absolute limits make the writer throttle itself instead of
-  # the whole system stalling.
+  # cargo's build scratch) and the SATA disks are still slow under sustained
+  # writes: the P3's write latency climbed into seconds when it held root.
+  # With the default 20%-of-RAM dirty limit (~10 GiB here) a bulk writer to
+  # any of them floods the page cache, and every fsync on the desktop queues
+  # behind the flush. Small absolute limits make the writer throttle itself
+  # instead of the whole system stalling.
   boot.kernel.sysctl = {
     "vm.dirty_background_bytes" = 134217728; # 128 MiB
     "vm.dirty_bytes" = 536870912; # 512 MiB
@@ -102,8 +102,17 @@
     interval = "monthly";
   };
 
-  # ── Data disks ──────────────────────────────────────────────────────────
-  # Former Windows data disks, kept as NTFS with their contents in place.
+  # ── Secondary disks ─────────────────────────────────────────────────────
+  # The Crucial P3 is scratch space for cargo's intermediate build output
+  # (build.build-dir, see users/ferro/default.nix): the bulk of every Rust
+  # project's disk use, and all of it disposable. It is mounted over the
+  # build-dir path rather than build-dir pointing at it, so the cargo config
+  # stays the same on every host. zstd:1 means fewer bytes through its small
+  # SLC cache. X-mount.owner hands the subvolume root to ferro on every mount;
+  # tmpfiles can't, as it refuses a root-owned path below a user-owned one.
+  # With nofail, a missing P3 just sends builds back to the MP600.
+  #
+  # The former Windows data disks stay NTFS with their contents in place.
   # ntfs3 is the in-kernel driver. Automount means a missing or dirty disk
   # never holds up boot; if one comes up read-only after an unclean shutdown,
   # `sudo ntfsfix -d /dev/sdX` clears the dirty flag. The old Windows install
@@ -125,6 +134,19 @@
       };
     in
     {
+      "/home/ferro/.cache/cargo/build" = {
+        device = "/dev/disk/by-label/scratch";
+        fsType = "btrfs";
+        options = [
+          "subvol=@build"
+          "compress=zstd:1"
+          "noatime"
+          "nofail"
+          "x-systemd.device-timeout=10s"
+          "X-mount.owner=1000" # ferro
+          "X-mount.group=100" # users
+        ];
+      };
       "/mnt/dati" = ntfs "04783DDF783DCFE2"; # WD Blue 1 TB
       "/mnt/dati2" = ntfs "7E06D9C206D97C19"; # Seagate Barracuda 1 TB
       "/mnt/storage" = ntfs "DCF0172BF0170B80"; # Crucial BX500 2 TB
