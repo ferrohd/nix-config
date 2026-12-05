@@ -15,6 +15,10 @@
     channel.enable = false;
     nixPath = [ "nixpkgs=flake:nixpkgs" ];
 
+    # SCHED_BATCH: builds still get every idle cycle, but the scheduler stops
+    # treating them as interactive, so the desktop wins when both want a core.
+    daemonCPUSchedPolicy = "batch";
+
     settings = {
       # Enable flakes & the new nix command
       experimental-features = [
