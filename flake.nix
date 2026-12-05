@@ -96,6 +96,7 @@
             users = [ "ferro" ];
             desktop = true;
             extraModules = [
+              inputs.disko.nixosModules.disko
               inputs.nixos-hardware.nixosModules.common-cpu-amd
               inputs.nixos-hardware.nixosModules.common-gpu-nvidia-nonprime
               ./hosts/blackmesa/home.nix

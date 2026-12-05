@@ -4,6 +4,7 @@
 {
   imports = [
     ./hardware-configuration.nix
+    ./disk.nix
   ];
 
   networking.hostName = "blackmesa";
@@ -67,11 +68,13 @@
   services.hardware.bolt.enable = true;
 
   # ── Storage I/O ─────────────────────────────────────────────────────────
-  # Root is on a Crucial P3 (DRAM-less QLC). Under sustained writes (cargo
-  # builds) its write latency climbs into seconds, and with the default
-  # 20%-of-RAM dirty limit (~10 GiB here) every fsync on the desktop queues
-  # behind the flush. Small absolute limits make the writer throttle itself
-  # instead of the whole system stalling.
+  # Root is on the MP600 (disk.nix), but the Crucial P3 (DRAM-less QLC, now
+  # the games drive) and the SATA disks are still slow under sustained writes:
+  # the P3's write latency climbed into seconds when it held root. With the
+  # default 20%-of-RAM dirty limit (~10 GiB here) a bulk writer to any of them
+  # floods the page cache, and every fsync on the desktop queues behind the
+  # flush. Small absolute limits make the writer throttle itself instead of
+  # the whole system stalling.
   boot.kernel.sysctl = {
     "vm.dirty_background_bytes" = 134217728; # 128 MiB
     "vm.dirty_bytes" = 536870912; # 512 MiB
@@ -87,6 +90,46 @@
     ACTION=="add|change", KERNEL=="sd[a-z]*", ENV{DEVTYPE}=="disk", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
   '';
 
+  # No swap partition: zram keeps a compressed swap in RAM, so under memory
+  # pressure anonymous pages go there instead of program code being evicted
+  # and re-read from disk.
+  zramSwap.enable = true;
+
+  # Scrub verifies btrfs checksums against the data; defaults to every btrfs
+  # filesystem in fileSystems, deduplicated by device.
+  services.btrfs.autoScrub = {
+    enable = true;
+    interval = "monthly";
+  };
+
+  # ── Data disks ──────────────────────────────────────────────────────────
+  # Former Windows data disks, kept as NTFS with their contents in place.
+  # ntfs3 is the in-kernel driver. Automount means a missing or dirty disk
+  # never holds up boot; if one comes up read-only after an unclean shutdown,
+  # `sudo ntfsfix -d /dev/sdX` clears the dirty flag. The old Windows install
+  # on the WD Black 500 GB is deliberately not mounted.
+  fileSystems =
+    let
+      ntfs = uuid: {
+        device = "/dev/disk/by-uuid/${uuid}";
+        fsType = "ntfs3";
+        noCheck = true; # no NTFS fsck on Linux; ntfsfix is manual
+        options = [
+          "uid=1000" # ferro
+          "gid=100" # users
+          "noatime"
+          "nofail"
+          "x-systemd.automount"
+          "x-systemd.device-timeout=10s"
+        ];
+      };
+    in
+    {
+      "/mnt/dati" = ntfs "04783DDF783DCFE2"; # WD Blue 1 TB
+      "/mnt/dati2" = ntfs "7E06D9C206D97C19"; # Seagate Barracuda 1 TB
+      "/mnt/storage" = ntfs "DCF0172BF0170B80"; # Crucial BX500 2 TB
+    };
+
   # ── Host-specific packages ─────────────────────────────────────────────
   environment.systemPackages = with pkgs; [
     nvtopPackages.nvidia
@@ -100,9 +143,12 @@
     inxi
     hwinfo
     dmidecode
-    # Disk health
+    # Disk health and filesystems
     smartmontools
     nvme-cli
+    compsize # real on-disk size of compressed btrfs data
+    ntfs3g # ntfsfix, for the NTFS data disks
+    efibootmgr
     # Network monitoring/diagnostics
     nethogs
     iftop
