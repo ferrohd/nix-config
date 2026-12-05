@@ -262,26 +262,19 @@
   };
 
   # ── Hyprpaper ───────────────────────────────────────────────────────────
+  # wallpaper.png is 3840x2160: every decoded copy lives in GPU memory, so it
+  # matches the panels instead of carrying the 8K original. Hosts with a
+  # rotated monitor add a portrait variant matched by EDID description (see
+  # hosts/blackmesa/home.nix); explicit matches win over this catch-all.
   services.hyprpaper = {
     enable = true;
     package = pkgs.hyprpaper;
     settings = {
       wallpaper = [
         {
-          monitor = "DP-1";
-          path = "${./wallpaper.png}";
-          fit_mode = "cover";
-        }
-        {
-          monitor = "DP-2";
-          path = "${./wallpaper.png}";
-          fit_mode = "cover";
-        }
-        {
-          # Catch-all: any output not matched above (e.g. a renamed/unknown
-          # connector after a dock replug) still gets a wallpaper instead of
-          # a blank/black surface.
-          monitor = "";
+          # Catch-all for every output, including connectors renamed after a
+          # dock replug. hyprpaper prefers "*" over "" for wildcards.
+          monitor = "*";
           path = "${./wallpaper.png}";
           fit_mode = "cover";
         }

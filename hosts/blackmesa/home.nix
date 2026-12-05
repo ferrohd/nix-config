@@ -31,6 +31,17 @@ _:
           sdrsaturation = 1.0;
         }
       ];
+
+      # The rotated monitor gets a native 2160x3840 crop: "cover" on the
+      # shared 16:9 wallpaper would upscale a 1215x2160 slice of it. Matched
+      # by EDID description, like the monitor rules above.
+      services.hyprpaper.settings.wallpaper = [
+        {
+          monitor = "desc:LG Electronics LG ULTRAFINE 408NTWG8W265";
+          path = "${./wallpaper-portrait.png}";
+          fit_mode = "cover";
+        }
+      ];
     }
   ];
 }
