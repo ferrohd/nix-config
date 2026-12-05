@@ -71,7 +71,7 @@
       # peerDependency @opencode/plugin >=2.0.21 is satisfied by 2.4.4.
       # Pinned exactly: a bare name or moving tag lets the publisher run new
       # code at startup, and this plugin handles credentials.
-      plugins = [ "@cortexkit/opencode-anthropic-auth@2.18.0" ];
+      plugins = [ "@cortexkit/opencode-anthropic-auth" ];
     };
 
     # Terminal client settings -> cli.json. Reproduces the file OpenCode wrote
