@@ -74,16 +74,21 @@
       plugins = [ "@cortexkit/opencode-anthropic-auth" ];
     };
 
-    # Terminal client settings -> cli.json. Reproduces the file OpenCode wrote
-    # when it migrated tui.json, minus the theme, which catppuccin supplies.
+    # Terminal client settings -> cli.json, minus the theme, which catppuccin
+    # supplies. OpenCode rewrites this file when a setting is changed in-app,
+    # replacing the store symlink; port such changes here.
     cli = {
+      animations = true;
       diffs.wrap = "word";
       session = {
         sidebar = "auto";
         scrollbar = false;
-        thinking = "hide";
+        thinking = "show";
+        verbosity = "high";
+        image_preview = true;
       };
-      animations = true;
+      tabs.mode = "on";
+      debug.devtools = true;
     };
   };
 
