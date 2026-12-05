@@ -124,6 +124,50 @@
   # from .zshenv; a forwarded agent is preserved.
   services.ssh-agent.enable = true;
 
+  # ── Cargo build cache ───────────────────────────────────────────────────
+  # build-dir (stable since Cargo 1.91) moves intermediate artifacts (deps,
+  # incremental, build scripts) out of each workspace's target/, which keeps
+  # only the final binaries. One place for the bulk means one place to prune:
+  # per-project target/ dirs had grown to 173 GB here. The hash keys each
+  # workspace by its manifest path, so projects never share a build dir.
+  home.file.".cargo/config.toml".text = ''
+    [build]
+    build-dir = "${config.xdg.cacheHome}/cargo/build/{workspace-path-hash}"
+  '';
+
+  # Delete workspace build dirs with nothing written in 30 days. The next
+  # build of that project is a full one, which a month-old cache mostly was
+  # anyway after toolchain updates. {workspace-path-hash} is two levels deep.
+  systemd.user.services.cargo-build-prune = {
+    Unit.Description = "Prune cargo build dirs unused for 30 days";
+    Service = {
+      Type = "oneshot";
+      ExecStart = lib.getExe (pkgs.writeShellApplication {
+        name = "cargo-build-prune";
+        runtimeInputs = [ pkgs.coreutils pkgs.findutils ];
+        text = ''
+          root="${config.xdg.cacheHome}/cargo/build"
+          [ -d "$root" ] || exit 0
+          for dir in "$root"/*/*/; do
+            [ -d "$dir" ] || continue
+            if [ -z "$(find "$dir" -mtime -30 -print -quit)" ]; then
+              echo "pruning $dir"
+              rm -rf -- "$dir"
+            fi
+          done
+          find "$root" -mindepth 1 -maxdepth 1 -type d -empty -delete
+        '';
+      });
+    };
+  };
+  systemd.user.timers.cargo-build-prune = {
+    Unit.Description = "Prune cargo build dirs unused for 30 days";
+    Timer = {
+      OnCalendar = "weekly";
+      Persistent = true;
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
 
 
   # ── Packages ────────────────────────────────────────────────────────────
