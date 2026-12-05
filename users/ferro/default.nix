@@ -130,9 +130,18 @@
   # only the final binaries. One place for the bulk means one place to prune:
   # per-project target/ dirs had grown to 173 GB here. The hash keys each
   # workspace by its manifest path, so projects never share a build dir.
+  #
+  # Dependencies get line tables instead of full debug info, usually the
+  # largest single share of a dev build, and the bulk of link time.
+  # Backtraces through them keep file:line; only stepping into dependency
+  # code in a debugger loses variables. Workspace crates are untouched. Being
+  # user config, this overrides any project's own dependency profile.
   home.file.".cargo/config.toml".text = ''
     [build]
     build-dir = "${config.xdg.cacheHome}/cargo/build/{workspace-path-hash}"
+
+    [profile.dev.package."*"]
+    debug = "line-tables-only"
   '';
 
   # Delete workspace build dirs with nothing written in 30 days. The next
