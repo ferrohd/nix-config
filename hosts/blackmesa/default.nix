@@ -66,6 +66,27 @@
   # ── Thunderbolt ─────────────────────────────────────────────────────────
   services.hardware.bolt.enable = true;
 
+  # ── Storage I/O ─────────────────────────────────────────────────────────
+  # Root is on a Crucial P3 (DRAM-less QLC). Under sustained writes (cargo
+  # builds) its write latency climbs into seconds, and with the default
+  # 20%-of-RAM dirty limit (~10 GiB here) every fsync on the desktop queues
+  # behind the flush. Small absolute limits make the writer throttle itself
+  # instead of the whole system stalling.
+  boot.kernel.sysctl = {
+    "vm.dirty_background_bytes" = 134217728; # 128 MiB
+    "vm.dirty_bytes" = 536870912; # 512 MiB
+  };
+
+  # BFQ on the slow devices so interactive I/O isn't starved by bulk writers.
+  # Matched by model rather than name: nvme0/nvme1 swap between boots. The
+  # MP600 keeps the default (none).
+  boot.kernelModules = [ "bfq" ];
+  services.udev.extraRules = ''
+    ACTION=="add|change", KERNEL=="nvme[0-9]*n[0-9]*", ENV{DEVTYPE}=="disk", ATTRS{model}=="CT1000P3PSSD8*", ATTR{queue/scheduler}="bfq"
+    ACTION=="add|change", KERNEL=="sd[a-z]*", ENV{DEVTYPE}=="disk", ATTRS{model}=="CT2000BX500SSD1*", ATTR{queue/scheduler}="bfq"
+    ACTION=="add|change", KERNEL=="sd[a-z]*", ENV{DEVTYPE}=="disk", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
+  '';
+
   # ── Host-specific packages ─────────────────────────────────────────────
   environment.systemPackages = with pkgs; [
     nvtopPackages.nvidia
