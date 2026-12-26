@@ -1,9 +1,12 @@
-_:
+{ pkgs, ... }:
 
 {
   # ── Git ──────────────────────────────────────────────────────────────────
   programs.git = {
     enable = true;
+    # send-email's SMTP login works in plain git already; gitFull adds
+    # git-credential-libsecret, for the app password in gnome-keyring.
+    package = pkgs.gitFull;
 
     signing = {
       key = "~/.ssh/id_ed25519.pub";
@@ -38,6 +41,14 @@ _:
       core = {
         autocrlf = "input";
       };
+      sendemail = {
+        smtpServer = "smtp.gmail.com";
+        smtpServerPort = 587;
+        smtpEncryption = "tls";
+        smtpUser = "aleferrara1998@gmail.com";
+      };
+      # The Gmail app password: asked once, then kept in gnome-keyring.
+      credential."smtp://smtp.gmail.com:587".helper = "libsecret";
     };
 
     ignores = [
@@ -59,6 +70,9 @@ _:
       ".envrc.local"
     ];
   };
+
+  # b4: the kernel's tool for patch series, v2s and replying to review.
+  home.packages = [ pkgs.b4 ];
 
   # ── Delta (beautiful diffs) ──────────────────────────────────────────────
   programs.delta = {

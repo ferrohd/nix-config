@@ -86,6 +86,16 @@ window#waybar {
   color: @overlay1;
 }
 
+/* the mic module also gets .muted when the speakers are muted */
+#pulseaudio.mic,
+#pulseaudio.mic.muted {
+  color: @lavender;
+}
+
+#pulseaudio.mic.source-muted {
+  color: @red;
+}
+
 #mpris {
   color: @pink;
 }

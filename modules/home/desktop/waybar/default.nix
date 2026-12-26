@@ -31,6 +31,7 @@
           "memory"
           "network"
           "pulseaudio"
+          "pulseaudio#mic"
           "clock"
           "tray"
         ];
@@ -102,6 +103,21 @@
           };
           scroll-step = 5;
           on-click = "pavucontrol";
+        };
+
+        # Waybar picks the format from the speaker state, so every variant shows the mic
+        "pulseaudio#mic" = {
+          format = "{format_source}";
+          format-muted = "{format_source}";
+          format-bluetooth = "{format_source}";
+          format-bluetooth-muted = "{format_source}";
+          format-source = "󰍬 {volume}%";
+          format-source-muted = "󰍭 muted";
+          tooltip-format = "{source_desc}";
+          target = "source";
+          scroll-step = 5;
+          on-click = "swayosd-client --input-volume mute-toggle";
+          on-click-right = "pavucontrol --tab=4";
         };
 
         clock = {

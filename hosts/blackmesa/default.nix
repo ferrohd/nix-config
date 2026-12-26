@@ -31,6 +31,13 @@
   };
   services.xserver.videoDrivers = [ "nvidia" ];
 
+  # Load amdgpu in stage 1. thunderbolt already loads there (initrd
+  # availableKernelModules) and tears down a dock DP tunnel if the iGPU
+  # doesn't finish DPRX negotiation within 12s (thunderbolt.dprx_timeout).
+  # Loaded by udev after switch-root, amdgpu can miss that window on a slow
+  # boot (btrfs log replay), and the second monitor never comes up.
+  hardware.amdgpu.initrd.enable = true;
+
   # Displays attach to the AMD iGPU through the dock, so GLX apps default to
   # it. Offload all Steam games to the 3090 Ti.
   myconfig.gaming.nvidiaOffload.enable = true;
@@ -110,7 +117,12 @@
   # stays the same on every host. zstd:1 means fewer bytes through its small
   # SLC cache. X-mount.owner hands the subvolume root to ferro on every mount;
   # tmpfiles can't, as it refuses a root-owned path below a user-owned one.
-  # With nofail, a missing P3 just sends builds back to the MP600.
+  #
+  # The mount is required, not nofail: when it timed out at boot, builds fell
+  # back to the MP600, and the P3 mounted later on top of them, hiding them
+  # from du and from cargo-build-prune. A missing P3 now stops boot in
+  # emergency mode instead. The P3 shows up ~25s after switch-root, which the
+  # 10s device timeout used to miss, so it gets the full 90s.
   #
   # The former Windows data disks stay NTFS with their contents in place.
   # ntfs3 is the in-kernel driver. Automount means a missing or dirty disk
@@ -141,8 +153,7 @@
           "subvol=@build"
           "compress=zstd:1"
           "noatime"
-          "nofail"
-          "x-systemd.device-timeout=10s"
+          "x-systemd.device-timeout=90s"
           "X-mount.owner=1000" # ferro
           "X-mount.group=100" # users
         ];

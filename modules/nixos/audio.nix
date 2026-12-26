@@ -14,6 +14,7 @@
   };
 
   environment.systemPackages = with pkgs; [
+    alsa-utils
     pavucontrol
     pwvucontrol
     qpwgraph
